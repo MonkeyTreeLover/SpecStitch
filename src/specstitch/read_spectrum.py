@@ -25,6 +25,7 @@ import numpy as np
 from astropy.io import ascii, fits
 from astropy.table import Table
 from astropy.wcs import WCS
+
 from specstitch.spectrum_dataclass import Spectrum
 
 # ============================================================
@@ -46,7 +47,7 @@ UNCERTAINTY_NAMES = [
 ]
 
 
-def _find_column(
+def find_column(
     table: Table, candidates: Sequence[str], user_column: str | None = None
 ) -> str | None:
     """
@@ -90,7 +91,7 @@ def _find_column(
 # ============================================================
 
 
-def _to_quantity(values: Any, default_unit: u.UnitBase | None = None) -> u.Quantity:
+def to_quantity(values: Any, default_unit: u.UnitBase | None = None) -> u.Quantity:
     """
     Convert input values into an Astropy Quantity.
 
@@ -123,7 +124,7 @@ def _to_quantity(values: Any, default_unit: u.UnitBase | None = None) -> u.Quant
 # ============================================================
 
 
-def _read_table(
+def read_table(
     path: Path,
     format: str | None = None,
     hdu: int | str | None = None,
@@ -169,11 +170,11 @@ def _read_table(
     else:
         table = ascii.read(path, format=format)
 
-    wave_name = _find_column(table, WAVELENGTH_NAMES, wavelength_col)
+    wave_name = find_column(table, WAVELENGTH_NAMES, wavelength_col)
 
-    flux_name = _find_column(table, FLUX_NAMES, flux_col)
+    flux_name = find_column(table, FLUX_NAMES, flux_col)
 
-    error_name = _find_column(table, UNCERTAINTY_NAMES, uncertainty_col)
+    error_name = find_column(table, UNCERTAINTY_NAMES, uncertainty_col)
 
     if wave_name is None or flux_name is None:
         raise ValueError(
@@ -195,7 +196,7 @@ def _read_table(
 # ============================================================
 
 
-def _read_fits_image(
+def read_fits_image(
     path: Path, hdu: int | str | None = None
 ) -> tuple[u.Quantity, u.Quantity, None, dict]:
     """
@@ -273,7 +274,7 @@ def _read_fits_image(
 # ============================================================
 
 
-def _clean_spectrum(
+def clean_spectrum(
     wavelength: u.Quantity, flux: u.Quantity, uncertainty: u.Quantity | None = None
 ) -> tuple[u.Quantity, u.Quantity, u.Quantity | None]:
     """
@@ -394,7 +395,7 @@ def load_spectrum(
     if suffix in [".fits", ".fit", ".fts"]:
         # Try reading the file as a FITS table first.
         try:
-            wavelength, flux, uncertainty, metadata = _read_table(
+            wavelength, flux, uncertainty, metadata = read_table(
                 path,
                 format=format,
                 hdu=hdu,
@@ -405,10 +406,10 @@ def load_spectrum(
 
         except (ValueError, TypeError, KeyError, IndexError):
             # If it is not a suitable table, try a FITS image.
-            wavelength, flux, uncertainty, metadata = _read_fits_image(path, hdu=hdu)
+            wavelength, flux, uncertainty, metadata = read_fits_image(path, hdu=hdu)
 
     else:
-        wavelength, flux, uncertainty, metadata = _read_table(
+        wavelength, flux, uncertainty, metadata = read_table(
             path,
             format=format,
             wavelength_col=wavelength_col,
@@ -417,15 +418,15 @@ def load_spectrum(
         )
 
     # Apply default units if the file does not contain units.
-    wavelength = _to_quantity(wavelength, wavelength_unit)
+    wavelength = to_quantity(wavelength, wavelength_unit)
 
-    flux = _to_quantity(flux, flux_unit)
+    flux = to_quantity(flux, flux_unit)
 
     if uncertainty is not None:
-        uncertainty = _to_quantity(uncertainty, flux.unit)
+        uncertainty = to_quantity(uncertainty, flux.unit)
 
     # Remove invalid data and sort by wavelength.
-    wavelength, flux, uncertainty = _clean_spectrum(wavelength, flux, uncertainty)
+    wavelength, flux, uncertainty = clean_spectrum(wavelength, flux, uncertainty)
 
     metadata["filename"] = str(path)
 
