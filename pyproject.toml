@@ -6,9 +6,12 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "astropy>=6.1.7",
+    "dataclasses>=0.8",
     "matplotlib>=3.10.9",
     "numpy>=2.2.6",
+    "pathlib>=1.0.1",
     "scipy>=1.15.3",
+    "typing>=3.10.0.0",
 ]
 
 [project.scripts]
