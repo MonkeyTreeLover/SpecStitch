@@ -1,0 +1,10 @@
+docs/_build/
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+
+# private planning notes, not for the public repo
+/course_description.md
+/Lecture 01 (05_10).pdf
+future_changes.md
